@@ -117,6 +117,22 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .btn-weather {
+      margin-top: 6px;
+      width: 100%;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      border: 1px solid #bbf7d0;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .btn-weather:disabled { opacity: 0.6; cursor: wait; }
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      min-height: 16px;
+    }
     .btn-primary {
       width: 100%;
       background: var(--green);
@@ -231,6 +247,8 @@
           <div>
             <label for="miktar">Miktar / Değer</label>
             <input id="miktar" type="text" placeholder="Örn: 2 ton / 24°C" />
+            <button type="button" class="btn-weather" id="fetchWeatherBtn">Konumdan Sıcaklık Çek</button>
+            <div class="status-note" id="weatherStatus"></div>
           </div>
           <div class="full">
             <label for="notlar">Notlar</label>
@@ -259,6 +277,7 @@
 
   <script>
     const STORAGE_KEY = "muz_seras_takip_kayitlar_v1";
+    const FALLBACK_COORDS = { lat: 36.8969, lon: 30.7133, label: "Antalya" };
     let activeFilter = "Tümü";
 
     const tarihInput = document.getElementById("tarih");
@@ -325,6 +344,54 @@
         .replace(/"/g, "&quot;");
     }
 
+    function getCurrentPositionCoords() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve(FALLBACK_COORDS);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            label: "Konumunuz"
+          }),
+          () => resolve(FALLBACK_COORDS),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
+        );
+      });
+    }
+
+    document.getElementById("fetchWeatherBtn").addEventListener("click", async function() {
+      const btn = this;
+      const statusEl = document.getElementById("weatherStatus");
+      const miktarInput = document.getElementById("miktar");
+      btn.disabled = true;
+      statusEl.textContent = "Konum ve sıcaklık alınıyor...";
+
+      try {
+        const coords = await getCurrentPositionCoords();
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Ağ hatası");
+        const data = await res.json();
+        const temp = data?.current?.temperature_2m;
+        const hum = data?.current?.relative_humidity_2m;
+
+        if (typeof temp !== "number") throw new Error("Veri yok");
+
+        const formatted = typeof hum === "number"
+          ? `${temp}°C / %${hum} nem`
+          : `${temp}°C`;
+        miktarInput.value = formatted;
+        statusEl.textContent = `${coords.label}: ${formatted} çekildi.`;
+      } catch {
+        statusEl.textContent = "Sıcaklık çekilemedi; değeri elle girebilirsiniz.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById("logForm").addEventListener("submit", function(e) {
       e.preventDefault();
       const sera = document.getElementById("sera").value.trim();
@@ -347,6 +414,7 @@
 
       document.getElementById("miktar").value = "";
       document.getElementById("notlar").value = "";
+      document.getElementById("weatherStatus").textContent = "";
       render();
     });
 
