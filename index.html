@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#15803d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Muz Serası" />
+  <title>Muz Serası Takip</title>
+  <style>
+    :root {
+      --bg: #f4f7f4;
+      --card: #ffffff;
+      --text: #142218;
+      --muted: #526658;
+      --green: #15803d;
+      --green-dark: #166534;
+      --green-soft: #dcfce7;
+      --border: #dce6df;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green));
+      color: #fff;
+      padding: 20px 16px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 680px;
+      margin: 16px auto 0;
+      padding: 0 14px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      margin-top: 6px;
+    }
+    .btn-primary:active { background: var(--green-dark); }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fcfdfb;
+    }
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .date { font-size: 12px; color: var(--muted); }
+    .meta { font-size: 14px; margin: 4px 0; }
+    .btn-del {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 8px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Muz Serası Takip</h1>
+    <p>Sulama, gübreleme, sıcaklık ve hasat kayıtları</p>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="totalCount">0</div>
+        <div class="stat-lbl">Toplam Kayıt</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="seraCount">0</div>
+        <div class="stat-lbl">Aktif Sera</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="lastDate">-</div>
+        <div class="stat-lbl">Son İşlem</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Yeni Kayıt Ekle</h2>
+      <form id="logForm">
+        <div class="grid">
+          <div>
+            <label for="sera">Sera / Blok</label>
+            <input id="sera" type="text" placeholder="Örn: Sera 1" required />
+          </div>
+          <div>
+            <label for="islem">İşlem Türü</label>
+            <select id="islem">
+              <option value="Sulama">Sulama</option>
+              <option value="Gübreleme">Gübreleme</option>
+              <option value="İlaçlama / Bakım">İlaçlama / Bakım</option>
+              <option value="Sıcaklık / Nem">Sıcaklık / Nem</option>
+              <option value="Hasat">Hasat</option>
+            </select>
+          </div>
+          <div>
+            <label for="tarih">Tarih</label>
+            <input id="tarih" type="date" required />
+          </div>
+          <div>
+            <label for="miktar">Miktar / Değer</label>
+            <input id="miktar" type="text" placeholder="Örn: 2 ton / 24°C" />
+          </div>
+          <div class="full">
+            <label for="notlar">Notlar</label>
+            <textarea id="notlar" placeholder="Uygulama detayları, gözlemler..."></textarea>
+          </div>
+          <div class="full">
+            <button type="submit" class="btn-primary">Kaydı Kaydet</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Kayıt Geçmişi</h2>
+      <div class="filter-row" id="filters">
+        <button type="button" class="chip active" data-filter="Tümü">Tümü</button>
+        <button type="button" class="chip" data-filter="Sulama">Sulama</button>
+        <button type="button" class="chip" data-filter="Gübreleme">Gübreleme</button>
+        <button type="button" class="chip" data-filter="İlaçlama / Bakım">İlaçlama / Bakım</button>
+        <button type="button" class="chip" data-filter="Sıcaklık / Nem">Sıcaklık / Nem</button>
+        <button type="button" class="chip" data-filter="Hasat">Hasat</button>
+      </div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "muz_seras_takip_kayitlar_v1";
+    let activeFilter = "Tümü";
+
+    const tarihInput = document.getElementById("tarih");
+    tarihInput.value = new Date().toISOString().split("T")[0];
+
+    function getLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    function render() {
+      const logs = getLogs();
+      const filtered = activeFilter === "Tümü"
+        ? logs
+        : logs.filter(item => item.islem === activeFilter);
+
+      document.getElementById("totalCount").textContent = logs.length;
+      const uniqueSeras = new Set(logs.map(item => item.sera.trim()).filter(Boolean));
+      document.getElementById("seraCount").textContent = uniqueSeras.size;
+      document.getElementById("lastDate").textContent = logs[0] ? logs[0].tarih.slice(5) : "-";
+
+      const listEl = document.getElementById("logList");
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">Henüz bu kategoride kayıt bulunmuyor.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <div class="log-item">
+          <div class="log-top">
+            <div>
+              <span class="badge">${escapeHtml(item.islem)}</span>
+              <strong>${escapeHtml(item.sera)}</strong>
+            </div>
+            <div>
+              <span class="date">${escapeHtml(item.tarih)}</span>
+              <button type="button" class="btn-del" onclick="deleteLog('${item.id}')">Sil</button>
+            </div>
+          </div>
+          ${item.miktar ? `<div class="meta"><strong>Değer:</strong> ${escapeHtml(item.miktar)}</div>` : ""}
+          ${item.notlar ? `<div class="meta">${escapeHtml(item.notlar)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function deleteLog(id) {
+      const updated = getLogs().filter(item => item.id !== id);
+      saveLogs(updated);
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("logForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const sera = document.getElementById("sera").value.trim();
+      const islem = document.getElementById("islem").value;
+      const tarih = document.getElementById("tarih").value;
+      const miktar = document.getElementById("miktar").value.trim();
+      const notlar = document.getElementById("notlar").value.trim();
+      if (!sera || !tarih) return;
+
+      const logs = getLogs();
+      logs.unshift({
+        id: String(Date.now()),
+        sera,
+        islem,
+        tarih,
+        miktar,
+        notlar
+      });
+      saveLogs(logs);
+
+      document.getElementById("miktar").value = "";
+      document.getElementById("notlar").value = "";
+      render();
+    });
+
+    document.getElementById("filters").addEventListener("click", function(e) {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
